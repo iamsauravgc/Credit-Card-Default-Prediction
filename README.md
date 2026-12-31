@@ -4,7 +4,7 @@ Estimates how likely a credit card client is to miss next month's payment, expla
 
 ![The score page: of 100 clients like this, 68 would miss next month's payment, shown as 100 figures with 68 in red](docs/screenshot.png)
 
-**Live demo:** [credit-risk-predictor-delta.vercel.app](https://credit-risk-predictor-delta.vercel.app). It runs the page and the current model, and it does not store what you enter. The first visit after a quiet spell can take several seconds.
+**Live demo:** [credit-risk-predictor-delta.vercel.app](https://credit-risk-predictor-delta.vercel.app). It runs the page and the current model, and it does not store what you enter. The first visit after a quiet spell can take up to about 20 seconds while the server wakes up; after that it responds in about a second.
 
 The [first version](https://credit-card-prediction.streamlit.app) is a Streamlit app using the earlier logistic regression model, so its scores differ from the ones described here.
 
