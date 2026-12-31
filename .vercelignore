@@ -1,0 +1,17 @@
+# requirements.txt belongs to the Streamlit demo.
+requirements*.txt
+/data
+/dags
+/docker
+/docs
+/.devcontainer
+/.impeccable
+/PRODUCT.md
+/DESIGN.md
+/docker-compose.yml
+.env*
+/models/best_model.pkl
+/models/scaler.pkl
+/scripts/app.py
+__pycache__
+.git

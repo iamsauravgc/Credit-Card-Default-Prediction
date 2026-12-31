@@ -4,7 +4,9 @@ Estimates how likely a credit card client is to miss next month's payment, expla
 
 ![The score page: of 100 clients like this, 68 would miss next month's payment, shown as 100 figures with 68 in red](docs/screenshot.png)
 
-**Live demo:** [credit-card-prediction.streamlit.app](https://credit-card-prediction.streamlit.app) is the first version, a Streamlit app using the earlier logistic regression model. Its scores differ from the ones described here.
+**Live demo:** [credit-risk-predictor-delta.vercel.app](https://credit-risk-predictor-delta.vercel.app). It runs the page and the current model, and it does not store what you enter. The first visit after a quiet spell can take several seconds.
+
+The [first version](https://credit-card-prediction.streamlit.app) is a Streamlit app using the earlier logistic regression model, so its scores differ from the ones described here.
 
 ## Run it
 
@@ -24,7 +26,7 @@ The score page works as soon as the command finishes, using a model saved in the
 
 All pages are reachable only from your own computer. To change the default passwords, copy `.env.example` to `.env` before the first start.
 
-**Only want the score page?** With [uv](https://docs.astral.sh/uv/) installed, this runs it without Docker. Scores are not logged.
+**Only want the score page?** With [uv](https://docs.astral.sh/uv/) installed, this runs it without Docker. Scores are not kept.
 
 ```bash
 uv run --no-project --with-requirements requirements-api.txt uvicorn api:app --app-dir scripts --port 8000
@@ -76,7 +78,7 @@ So of 100 clients it flags, about 39 miss the payment, and it catches 68 of ever
 | Endpoint | Returns |
 |---|---|
 | `POST /predict` | Probability, decision, threshold and the reasons. Add `?log=false` to skip logging |
-| `GET /history` | Latest logged scores |
+| `GET /history` | Latest logged scores, when logging is on |
 | `GET /model` | Model version, threshold and test results |
 | `GET /status` | Whether a model is loaded |
 
@@ -92,7 +94,7 @@ docker compose cp airflow:/artifacts/reports ./reports
 
 Airflow, MLflow, Great Expectations, Evidently, scikit-learn, FastAPI, MariaDB ColumnStore, PostgreSQL, Redis and Docker Compose. The page is plain HTML, CSS and JavaScript.
 
-The live demo uses only `scripts/app.py`, `requirements.txt` and the two `.pkl` files in `models/`.
+The live demo runs on Vercel from `index.py`, `pyproject.toml` and `vercel.json`. The Streamlit version uses only `scripts/app.py`, `requirements.txt` and the two `.pkl` files in `models/`.
 
 ## Limits
 
@@ -100,7 +102,7 @@ The live demo uses only `scripts/app.py`, `requirements.txt` and the two `.pkl` 
 - **Live accuracy can't be measured.** Nobody reports which scored clients really missed a payment. The recall behind the retraining rule comes from the original data, including clients used in training, so it looks better than it should.
 - **Failed data checks are reported but don't stop the pipeline.**
 - **There are no automated tests yet.**
-- **The page has no sign-in,** and shows recently logged ages and credit limits. Add access control before hosting it publicly.
+- **The page has no sign-in.** The Docker setup logs scores and lists recent ages and credit limits, so it is only reachable from your own computer. Everywhere else logging is off unless `LOG_PREDICTIONS=true` is set.
 
 ## Data
 

@@ -7,6 +7,7 @@ services:
     image: mlops-api
     restart: unless-stopped
     environment:
+      LOG_PREDICTIONS: "true"
       REDIS_HOST: redis
       PG_HOST: postgres
       PG_PASSWORD: ${PG_PASSWORD:-mlops_pass}

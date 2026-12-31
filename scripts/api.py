@@ -20,6 +20,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB_DIR = os.path.join(ROOT, "web")
 MODEL_PATH = os.path.join(os.getenv("MODEL_DIR", os.path.join(ROOT, "models")), "model.joblib")
 
+# Off unless switched on. Logged ages and credit limits are readable by anyone who can
+# open the page, so a public copy must not keep them. Docker Compose turns it on.
+LOG_PREDICTIONS = os.getenv("LOG_PREDICTIONS", "false").lower() == "true"
+
 app = FastAPI(title="Credit Card Default Prediction API")
 
 
@@ -68,11 +72,12 @@ def log_prediction(data: dict, prediction: int, probability: float, risk: str) -
 
 
 # The monitoring job reads this table, so make it exist before the first prediction.
-try:
-    with pg_cursor() as cur:
-        cur.execute(CREATE_LOG)
-except psycopg2.Error as e:
-    print(f"Prediction log not ready: {e}")
+if LOG_PREDICTIONS:
+    try:
+        with pg_cursor() as cur:
+            cur.execute(CREATE_LOG)
+    except psycopg2.Error as e:
+        print(f"Prediction log not ready: {e}")
 
 
 # --- Model: Redis first, then the copy train.py saves to disk ---
@@ -160,12 +165,14 @@ def predict(data: ClientData, log: bool = True):
         "baseline": round(baseline, 4),
         "reasons": [{"feature": f, "value": values[f], "push": round(float(p), 4)}
                     for f, p in sorted(zip(FEATURES, pushes), key=lambda t: -abs(t[1]))],
-        "logged": log and log_prediction(values, prediction, probability, risk),
+        "logged": LOG_PREDICTIONS and log and log_prediction(values, prediction, probability, risk),
     }
 
 
 @app.get("/history")
 def history(limit: int = Query(10, ge=1, le=50)):
+    if not LOG_PREDICTIONS:
+        raise HTTPException(status_code=404, detail="Logging is turned off on this copy.")
     try:
         with pg_cursor() as cur:
             cur.execute(CREATE_LOG)
@@ -181,7 +188,7 @@ def history(limit: int = Query(10, ge=1, le=50)):
 @app.get("/model")
 def model_info():
     b = require_model()
-    return {**b["meta"], "source": b["source"]}
+    return {**b["meta"], "source": b["source"], "logging": LOG_PREDICTIONS}
 
 
 @app.get("/status")

@@ -1,6 +1,9 @@
 .git
 .impeccable
 data
+index.py
+pyproject.toml
 **/__pycache__
 .env
 mlruns
+vercel.json

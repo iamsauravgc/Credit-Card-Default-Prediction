@@ -116,6 +116,7 @@ function check(input) {
 const valid = () => fields.map(check).every(Boolean);
 const client = () => Object.fromEntries(fields.map((f) => [f.name, Number(f.value)]));
 
+let logging = false; // the API says whether this copy keeps scores
 let pending;
 async function score(log) {
   pending?.abort();
@@ -165,6 +166,7 @@ form.addEventListener("submit", async (e) => {
   const r = await score(true);
   button.disabled = false;
   if (!r) return;
+  if (!logging) return $("#result").focus();
   $("#logged").textContent = r.logged ? "Logged. It is now first in the list at the bottom of the page." : "Scored, but not logged: the log database is not reachable.";
   if (r.logged) drawHistory();
 });
@@ -187,6 +189,13 @@ async function drawModel() {
     const res = await fetch("model");
     if (!res.ok) throw new Error();
     const m = await res.json();
+    logging = m.logging;
+    if (logging) {
+      $(".primary").textContent = "Score and log this client";
+      $("#log-note").textContent = "They appear in the list below.";
+      $("#log").hidden = false;
+      drawHistory();
+    }
     const right = Math.round(m.metrics.precision * 100);
     const caught = Math.round(m.metrics.recall * 100);
     $("#trust-lead").textContent = `Tested on ${m.test_clients.toLocaleString("en-US")} clients the model never saw while learning. It is useful, and often wrong.`;
@@ -230,4 +239,3 @@ async function drawHistory() {
 
 load("typical");
 drawModel();
-drawHistory();

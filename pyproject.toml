@@ -1,0 +1,18 @@
+# Used by Vercel only. Keep the versions in step with requirements-api.txt.
+[project]
+name = "credit-risk-predictor"
+version = "1.0.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi==0.170.8",
+    "pydantic==2.14.4",
+    "pandas==3.1.2",
+    "numpy==2.6.0",
+    "scikit-learn==1.10.0",
+    "joblib==1.6.0",
+    "redis==8.2.1",
+    "psycopg2-binary",
+]
+
+[tool.vercel]
+entrypoint = "index:app"

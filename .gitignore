@@ -5,3 +5,6 @@ __pycache__/
 mlruns/
 mlflow.db
 /reports/
+.vercel
+.env*
+!.env.example
