@@ -5,69 +5,92 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Credit Risk Predictor</title>
 <meta name="description" content="Score a credit card client and see which facts moved the result.">
-<meta name="theme-color" content="#17707c">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 </head>
 <body>
-<svg width="0" height="0" class="defs" aria-hidden="true"><symbol id="person" viewBox="0 0 36 112"><circle cx="18" cy="11" r="10"/><path d="M8 24h20q6 0 6 6v38h-6V36h-2v76h-7V72h-2v40h-7V36H8v32H2V30q0-6 6-6z"/></symbol></svg>
 <a class="skip" href="#result">Skip to the score</a>
-<main>
-<div class="stage">
-  <header class="intro">
-    <h1>Credit Risk Predictor</h1>
-    <p>Will a credit card client miss next month’s payment? Pick an example, or change any fact.</p>
-    <div class="examples" role="group" aria-label="Example clients">
-      <button type="button" data-example="steady">Pays in full</button>
-      <button type="button" data-example="typical">Carries a balance</button>
-      <button type="button" data-example="late">Two months late</button>
-    </div>
+<div class="first">
+  <header class="wrap top">
+    <a class="name" href="#result">Credit Risk Predictor</a>
+    <nav aria-label="On this page"><a href="#why">Reasons</a><a href="#trust">Accuracy</a><a href="#build">How it works</a></nav>
   </header>
-
-  <section class="result" id="result" tabindex="-1" aria-labelledby="sentence">
-    <h2 id="sentence" aria-live="polite">Scoring an example client…</h2>
-    <div class="crowd" role="img" aria-label="One hundred figures"></div>
-    <p class="verdict" id="verdict"></p>
-  </section>
-
-  <form id="client" novalidate>
-    <div class="pair"><label class="field">Credit limit, NT$<input name="LIMIT_BAL" type="number" inputmode="numeric" min="10000" max="1000000" step="10000" required aria-describedby="e-LIMIT_BAL"><small id="e-LIMIT_BAL" hidden></small></label><label class="field">Age<input name="AGE" type="number" inputmode="numeric" min="18" max="100" step="1" required aria-describedby="e-AGE"><small id="e-AGE" hidden></small></label></div>
-    <label class="field">September repayment<select name="PAY_0"><option value="-2">Card not used</option><option value="-1">Paid in full</option><option value="0">Paid part, carried a balance</option><option value="1">1 month late</option><option value="2">2 months late</option><option value="3">3 months late</option><option value="4">4 months late</option><option value="5">5 months late</option><option value="6">6 months late</option><option value="7">7 months late</option><option value="8">8 months late</option></select></label><label class="field">August repayment<select name="PAY_2"><option value="-2">Card not used</option><option value="-1">Paid in full</option><option value="0">Paid part, carried a balance</option><option value="1">1 month late</option><option value="2">2 months late</option><option value="3">3 months late</option><option value="4">4 months late</option><option value="5">5 months late</option><option value="6">6 months late</option><option value="7">7 months late</option><option value="8">8 months late</option></select></label><label class="field">July repayment<select name="PAY_3"><option value="-2">Card not used</option><option value="-1">Paid in full</option><option value="0">Paid part, carried a balance</option><option value="1">1 month late</option><option value="2">2 months late</option><option value="3">3 months late</option><option value="4">4 months late</option><option value="5">5 months late</option><option value="6">6 months late</option><option value="7">7 months late</option><option value="8">8 months late</option></select></label>
-    <div class="pair"><label class="field">September bill, NT$<input name="BILL_AMT1" type="number" inputmode="numeric" min="-1000000" max="2000000" step="1000" required aria-describedby="e-BILL_AMT1"><small id="e-BILL_AMT1" hidden></small></label><label class="field">September paid, NT$<input name="PAY_AMT1" type="number" inputmode="numeric" min="0" max="2000000" step="1000" required aria-describedby="e-PAY_AMT1"><small id="e-PAY_AMT1" hidden></small></label></div>
-    <div class="pair"><label class="field">August bill, NT$<input name="BILL_AMT2" type="number" inputmode="numeric" min="-1000000" max="2000000" step="1000" required aria-describedby="e-BILL_AMT2"><small id="e-BILL_AMT2" hidden></small></label><label class="field">August paid, NT$<input name="PAY_AMT2" type="number" inputmode="numeric" min="0" max="2000000" step="1000" required aria-describedby="e-PAY_AMT2"><small id="e-PAY_AMT2" hidden></small></label></div>
-    <button class="primary" type="submit">Score this client</button>
-    <p id="logged" role="status"></p>
-  </form>
+  <main class="stage" id="result" tabindex="-1">
+    <div class="wrap lead-in">
+      <h1 id="sentence" aria-live="polite">Scoring an example client…</h1>
+      <div class="side">
+        <p id="verdict">Drag the dot to change September’s payment and watch the risk move.</p>
+        <div class="examples" role="group" aria-label="Example clients">
+          <button type="button" data-example="steady">Pays in full</button>
+          <button type="button" data-example="typical">Carries a balance</button>
+          <button type="button" data-example="late">Two months late</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart" id="chart">
+      <svg aria-hidden="true"><defs>
+        <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" x2="0"><stop class="hot"/><stop class="hot"/><stop class="cool"/><stop class="cool"/></linearGradient>
+        <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <mask id="soft"><rect width="100%" height="100%" fill="url(#fade)"/></mask>
+      </defs><path id="area" fill="url(#ink)" mask="url(#soft)"/><path id="flag"/><path id="stem"/><path id="line" stroke="url(#ink)"/><g id="points"></g><circle id="dot" r="15"/></svg>
+      <span class="flag-label" id="flag-label"></span>
+      <input id="drag" name="PAY_0" form="client" type="range" min="-2" max="8" step="1" value="0" aria-label="September repayment">
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+    </div>
+    <form id="client" class="wrap facts" novalidate>
+      <label class="fact">Age<span><input name="AGE" type="number" inputmode="numeric" min="18" max="100" step="1" required aria-describedby="error"></span></label>
+      <label class="fact">Credit limit<span>NT$<input name="LIMIT_BAL" type="number" inputmode="numeric" min="10000" max="1000000" step="10000" required aria-describedby="error"></span></label>
+      <label class="fact">September bill<span>NT$<input name="BILL_AMT1" type="number" inputmode="numeric" min="-1000000" max="2000000" step="1000" required aria-describedby="error"></span></label>
+      <label class="fact">Paid in September<span>NT$<input name="PAY_AMT1" type="number" inputmode="numeric" min="0" max="2000000" step="1000" required aria-describedby="error"></span></label>
+      <label class="fact">August<span><select name="PAY_2"><option value="-2">Card not used</option><option value="-1">Paid in full</option><option value="0">Paid part, carried a balance</option><option value="1">1 month late</option><option value="2">2 months late</option><option value="3">3 months late</option><option value="4">4 months late</option><option value="5">5 months late</option><option value="6">6 months late</option><option value="7">7 months late</option><option value="8">8 months late</option></select></span></label>
+      <label class="fact">August bill<span>NT$<input name="BILL_AMT2" type="number" inputmode="numeric" min="-1000000" max="2000000" step="1000" required aria-describedby="error"></span></label>
+      <label class="fact">Paid in August<span>NT$<input name="PAY_AMT2" type="number" inputmode="numeric" min="0" max="2000000" step="1000" required aria-describedby="error"></span></label>
+      <label class="fact">July<span><select name="PAY_3"><option value="-2">Card not used</option><option value="-1">Paid in full</option><option value="0">Paid part, carried a balance</option><option value="1">1 month late</option><option value="2">2 months late</option><option value="3">3 months late</option><option value="4">4 months late</option><option value="5">5 months late</option><option value="6">6 months late</option><option value="7">7 months late</option><option value="8">8 months late</option></select></span></label>
+      <button class="primary" type="submit" hidden>Score and log this client</button>
+      <p id="error" role="alert"></p>
+      <p id="logged" role="status"></p>
+    </form>
+  </main>
 </div>
 
-<section class="band why" aria-labelledby="why-h">
-  <h2 id="why-h">What moved the count</h2>
-  <p class="lead" id="why-lead">Start with an average client and add one fact at a time. Red figures would miss the payment. Teal figures are taken off the count.</p>
+<section class="wrap why" id="why" aria-labelledby="why-h">
+  <h2 id="why-h">What moved it</h2>
+  <p class="lead">Start with an average client and add one fact at a time. Red pushes the risk up, green pulls it down.</p>
   <ol id="reasons"></ol>
 </section>
 
-<section class="band trust" aria-labelledby="trust-h">
-  <h2 id="trust-h">How often it is right</h2>
-  <p class="lead" id="trust-lead"></p>
-  <div class="tests" id="tests"></div>
+<section class="trust" id="trust" aria-labelledby="trust-h">
+  <div class="wrap">
+    <h2 id="trust-h">How often it is right</h2>
+    <p class="lead" id="trust-lead"></p>
+    <div class="tests" id="tests"></div>
+  </div>
 </section>
 
-<section class="band build" aria-labelledby="build-h">
+<section class="wrap build" id="build" aria-labelledby="build-h">
   <h2 id="build-h">How a score gets made</h2>
   <p class="lead">Six steps, each a Python script. Airflow reruns the load, check, train and compare steps every week.</p>
-  <ol class="steps"><li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M10 6h60v68H10z"/><path class="cut" d="M18 22h44v5H18zM18 35h44v5H18zM18 48h44v5H18zM18 61h28v5H18z"/></svg><h3>Load</h3><p>30,000 card clients in Taiwan, read from one spreadsheet into a MariaDB ColumnStore star schema.</p><code>scripts/ingest.py</code></li><li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M10 6h60v68H10z"/><path class="cut" d="m20 41 7-7 10 10 20-22 7 7-27 30z"/></svg><h3>Check</h3><p>Great Expectations tests ten rules, such as ages between 18 and 100. Failures are printed but don’t stop the run yet.</p><code>scripts/preprocess.py</code></li><li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M6 48h20v26H6zM30 14h20v60H30zM54 34h20v40H54z"/></svg><h3>Train</h3><p>Three models compete in five-fold cross-validation. MLflow keeps every run, and the best one goes to Redis.</p><code>scripts/train.py</code></li><li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M8 10h64v44H46v8h12v10H22V62h12v-8H8z"/><path class="cut" d="M17 19h46v26H17z"/><path d="M23 35h8v6h-8zM36 29h8v12h-8zM49 23h8v18h-8z"/></svg><h3>Score</h3><p>FastAPI returns the risk and how far each of the nine facts moved it, worked out exactly rather than sampled.</p><code>scripts/api.py</code></li><li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M12 6h52a6 6 0 0 1 6 6v62H12z"/><path class="cut" d="M20 6h5v68h-5zM33 22h28v5H33zM33 34h28v5H33z"/></svg><h3>Log</h3><p>When the project runs in Docker, scores are written to PostgreSQL. <span id="log-note">This public copy keeps nothing you enter.</span></p><code>scripts/api.py</code></li><li><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M6 12h30v56H6zM44 12h30v56H44z"/><path class="cut" d="M12 44h5v18h-5zM20 32h5v30h-5zM28 50h4v12h-4zM50 28h5v34h-5zM58 40h5v22h-5zM66 22h4v40h-4z"/></svg><h3>Compare</h3><p>Evidently compares logged clients with the original data to spot drift. It can’t measure live accuracy, because nobody reports who really missed a payment.</p><code>scripts/monitor.py</code></li></ol>
+  <ol class="steps">
+    <li><h3>Load</h3><p>30,000 card clients in Taiwan, read from one spreadsheet into a MariaDB ColumnStore star schema.</p><code>scripts/ingest.py</code></li>
+    <li><h3>Check</h3><p>Great Expectations tests ten rules, such as ages between 18 and 100. Failures are printed but don’t stop the run yet.</p><code>scripts/preprocess.py</code></li>
+    <li><h3>Train</h3><p>Three models compete in five-fold cross-validation. MLflow keeps every run, and the best one goes to Redis.</p><code>scripts/train.py</code></li>
+    <li><h3>Score</h3><p>FastAPI returns the risk and how far each of the nine facts moved it, worked out exactly rather than sampled.</p><code>scripts/api.py</code></li>
+    <li><h3>Log</h3><p>When the project runs in Docker, scores are written to PostgreSQL. <span id="log-note">This public copy keeps nothing you enter.</span></p><code>scripts/api.py</code></li>
+    <li><h3>Compare</h3><p>Evidently compares logged clients with the original data to spot drift. It can’t measure live accuracy, because nobody reports who really missed a payment.</p><code>scripts/monitor.py</code></li>
+  </ol>
 </section>
 
-<section class="band log" id="log" hidden aria-labelledby="log-h">
+<section class="wrap log" id="log" hidden aria-labelledby="log-h">
   <h2 id="log-h">Latest logged scores</h2>
   <div id="history"><p>Loading the log…</p></div>
 </section>
-</main>
-<footer>
-  <p><strong>A student project, not a lending tool.</strong> It learned from Taiwanese card clients in 2005 and uses age as an input, which many real lenders are restricted from doing.</p>
-  <p id="model-line"></p>
+
+<footer class="wrap">
+  <h2>Built on 30,000 real card clients.</h2>
+  <div><p>The data is from Taiwan in 2005, and age is one of the nine inputs.</p><p id="model-line"></p></div>
 </footer>
 <noscript><p class="noscript">This page needs JavaScript to score a client.</p></noscript>
 </body>

@@ -2,7 +2,7 @@
 
 Estimates how likely a credit card client is to miss next month's payment, explains each score, and runs the pipeline behind it: loading, checks, training, serving and monitoring.
 
-![The score page: of 100 clients like this, 68 would miss next month's payment, shown as 100 figures with 68 in red](docs/screenshot.png)
+![The score page: a risk curve across September repayment statuses. Two months late means a 68% risk of missing the next payment](docs/screenshot.png)
 
 **Live demo:** [credit-risk-predictor-delta.vercel.app](https://credit-risk-predictor-delta.vercel.app). It runs the page and the current model, and it does not store what you enter. The first visit after a quiet spell can take up to about 20 seconds while the server wakes up; after that it responds in about a second.
 
@@ -78,6 +78,7 @@ So of 100 clients it flags, about 39 miss the payment, and it catches 68 of ever
 | Endpoint | Returns |
 |---|---|
 | `POST /predict` | Probability, decision, threshold and the reasons. Add `?log=false` to skip logging |
+| `POST /curve` | The same client's risk at every September repayment status, for the chart. Never logged |
 | `GET /history` | Latest logged scores, when logging is on |
 | `GET /model` | Model version, threshold and test results |
 | `GET /status` | Whether a model is loaded |
@@ -98,7 +99,7 @@ The live demo runs on Vercel from `index.py`, `pyproject.toml` and `vercel.json`
 
 ## Limits
 
-- **Not for real lending.** The data is from Taiwan in 2005, and age is an input, which many lenders are restricted from using.
+- **The data is from one place and time.** It covers card clients in Taiwan in 2005, and age is one of the inputs.
 - **Live accuracy can't be measured.** Nobody reports which scored clients really missed a payment. The recall behind the retraining rule comes from the original data, including clients used in training, so it looks better than it should.
 - **Failed data checks are reported but don't stop the pipeline.**
 - **There are no automated tests yet.**
@@ -106,4 +107,4 @@ The live demo runs on Vercel from `index.py`, `pyproject.toml` and `vercel.json`
 
 ## Data
 
-[Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients), UCI Machine Learning Repository, by I-Cheng Yeh. Built for the CMP5366 MLOps module.
+[Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients), UCI Machine Learning Repository, by I-Cheng Yeh.

@@ -169,6 +169,16 @@ def predict(data: ClientData, log: bool = True):
     }
 
 
+@app.post("/curve")
+def curve(data: ClientData):
+    """The same client scored at every September repayment status, for the chart. Never logged."""
+    b = require_model()
+    statuses = list(range(-2, 9))
+    rows = pd.DataFrame([{**data.model_dump(), "PAY_0": s} for s in statuses])[FEATURES]
+    risks = b["model"].predict_proba(b["scaler"].transform(rows))[:, 1]
+    return {"statuses": statuses, "risks": [round(float(r), 4) for r in risks], "threshold": b["meta"]["threshold"]}
+
+
 @app.get("/history")
 def history(limit: int = Query(10, ge=1, le=50)):
     if not LOG_PREDICTIONS:
