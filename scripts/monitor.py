@@ -1,4 +1,5 @@
 import pandas as pd
+import json
 import pickle
 import redis
 import sqlalchemy
@@ -8,7 +9,7 @@ from evidently.report import Report
 from evidently.metric_preset import DataDriftPreset, ClassificationPreset
 
 MARIADB_HOST = os.getenv("MARIADB_HOST", "127.0.0.1")
-DB_URL = f"mysql+pymysql://mlops_user:mlops_pass@{MARIADB_HOST}:3306/creditcard_db"
+DB_URL = f"mysql+pymysql://mlops_user:{os.getenv('MARIADB_PASSWORD', 'mlops_pass')}@{MARIADB_HOST}:3306/creditcard_db"
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 FEATURES = ["LIMIT_BAL", "AGE", "PAY_0", "PAY_2", "PAY_3",
             "BILL_AMT1", "BILL_AMT2", "PAY_AMT1", "PAY_AMT2"]
@@ -56,11 +57,18 @@ print("Loading model and scaler from Redis...")
 r = redis.Redis(host=REDIS_HOST, port=6379)
 model = pickle.loads(r.get("best_model"))
 scaler = pickle.loads(r.get("scaler"))
+threshold = json.loads(r.get("model_meta"))["threshold"]
 
-reference["prediction"] = model.predict(scaler.transform(reference[FEATURES]))
+
+def flag(rows):
+    """Apply the same threshold as the API, not scikit-learn's default of 0.5."""
+    return (model.predict_proba(scaler.transform(rows[FEATURES]))[:, 1] >= threshold).astype(int)
+
+
+reference["prediction"] = flag(reference)
 
 if "prediction" not in current.columns or current["prediction"].isnull().all():
-    current["prediction"] = model.predict(scaler.transform(current[FEATURES]))
+    current["prediction"] = flag(current)
 
 if "target" not in reference.columns:
     reference["target"] = df.sample(n=1000, random_state=42)["target"].values

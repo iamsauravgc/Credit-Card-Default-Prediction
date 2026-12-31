@@ -5,7 +5,7 @@ import redis
 import pickle
 
 MARIADB_HOST = os.getenv("MARIADB_HOST", "127.0.0.1")
-DB_URL = f"mysql+pymysql://mlops_user:mlops_pass@{MARIADB_HOST}:3306/creditcard_db"
+DB_URL = f"mysql+pymysql://mlops_user:{os.getenv('MARIADB_PASSWORD', 'mlops_pass')}@{MARIADB_HOST}:3306/creditcard_db"
 XLS_PATH = os.getenv("XLS_PATH", "/home/blond/mlops/data/default of credit card clients.xls")
 
 print("Reading dataset...")

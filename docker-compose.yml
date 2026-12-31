@@ -1,0 +1,128 @@
+name: mlops
+
+# Only the three web pages are published, and only to this computer.
+services:
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    image: mlops-api
+    restart: unless-stopped
+    environment:
+      REDIS_HOST: redis
+      PG_HOST: postgres
+      PG_PASSWORD: ${PG_PASSWORD:-mlops_pass}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      redis: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/status')"]
+      interval: 10s
+      retries: 12
+
+  airflow:
+    build: &pipeline { context: ., dockerfile: docker/pipeline.Dockerfile }
+    image: mlops-pipeline
+    restart: unless-stopped
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Unpaused, so the first run starts by itself.
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+      REDIS_HOST: redis
+      MARIADB_HOST: mariadb
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-mlops_pass}
+      PG_HOST: postgres
+      PG_PASSWORD: ${PG_PASSWORD:-mlops_pass}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_DIR: /artifacts/models
+      REPORTS_DIR: /artifacts/reports
+      XLS_PATH: /opt/airflow/data/default of credit card clients.xls
+    command:
+      - bash
+      - -c
+      - >
+        airflow db migrate &&
+        (airflow users create --username admin --password "$$AIRFLOW_ADMIN_PASSWORD"
+        --firstname Admin --lastname User --role Admin --email admin@example.com || true) &&
+        exec airflow standalone
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./scripts:/opt/airflow/scripts:ro
+      - ./data:/opt/airflow/data:ro
+      - artifacts:/artifacts
+    depends_on:
+      mariadb: { condition: service_healthy }
+      mlflow: { condition: service_healthy }
+      api: { condition: service_healthy }
+
+  mlflow:
+    build: *pipeline
+    image: mlops-pipeline
+    restart: unless-stopped
+    entrypoint: ["/opt/pipeline/bin/mlflow"]
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command:
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --backend-store-uri=sqlite:////artifacts/mlflow.db
+      - --artifacts-destination=/artifacts/mlflow
+      - --allowed-hosts=mlflow:5000,localhost:5000,127.0.0.1:5000
+    ports: ["127.0.0.1:5000:5000"]
+    volumes: ["artifacts:/artifacts"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      retries: 12
+      start_period: 60s
+
+  # No volume: the image resets its data folder in every new container, and each
+  # pipeline run reloads the tables from the spreadsheet.
+  mariadb:
+    image: mariadb/columnstore:23.02.4
+    hostname: mcs1
+    restart: unless-stopped
+    environment:
+      PM1: mcs1
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-mlops_pass}
+      ADMIN_PASS: ${COLUMNSTORE_ADMIN_PASSWORD:-C0lumnStore!}
+      CEJ_PASS: ${COLUMNSTORE_ADMIN_PASSWORD:-C0lumnStore!}
+    command: ["/start.sh"]
+    volumes: ["./docker/mariadb/start.sh:/start.sh:ro"]
+    shm_size: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb -h127.0.0.1 -umlops_user -p\"$$MARIADB_PASSWORD\" creditcard_db -e 'SELECT 1'"]
+      interval: 10s
+      retries: 18
+      start_period: 120s
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    volumes: ["redis_data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mlops_logs
+      POSTGRES_USER: mlops_user
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-mlops_pass}
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlops_user -d mlops_logs"]
+      interval: 5s
+      retries: 12
+
+volumes:
+  artifacts:
+  redis_data:
+  postgres_data:

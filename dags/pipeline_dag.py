@@ -1,9 +1,15 @@
+import os
+from datetime import datetime, timedelta
+
+import redis
 from airflow import DAG
 from airflow.operators.bash import BashOperator
-from airflow.operators.python import BranchPythonOperator
 from airflow.operators.empty import EmptyOperator
-from datetime import datetime, timedelta
-import redis
+from airflow.operators.python import BranchPythonOperator
+
+# The scripts run in their own environment: Airflow needs older versions of some packages.
+PYTHON = os.getenv("PIPELINE_PYTHON", "python3")
+SCRIPTS = "/opt/airflow/scripts"
 
 default_args = {
     "owner": "saurav",
@@ -11,51 +17,42 @@ default_args = {
     "retry_delay": timedelta(minutes=2),
 }
 
+
 def check_recall_threshold(**context):
-    """Pull latest recall from Redis. Retrain only if below 0.65."""
-    r = redis.Redis(host="mlops_redis", port=6379)
+    """Pull the latest recall from Redis. Retrain only if it is below 0.65."""
+    r = redis.Redis(host=os.getenv("REDIS_HOST", "localhost"), port=6379)
     val = r.get("live_recall")
     if val is None:
-        print("No recall found — triggering retrain.")
-        return "model_training"
+        print("No recall found, triggering retrain.")
+        return "model_retraining"
     recall = float(val.decode())
     print(f"Latest recall: {recall}")
-    if recall < 0.65:
-        print("Recall below threshold — retraining.")
-        return "model_training"
-    print("Recall acceptable — skipping retrain.")
-    return "skip_training"
+    return "model_retraining" if recall < 0.65 else "skip_training"
+
 
 with DAG(
     dag_id="mlops_pipeline",
     default_args=default_args,
     description="MLOps pipeline for credit card default prediction",
-    schedule_interval="@weekly",
+    schedule="@weekly",
     start_date=datetime(2025, 1, 1),
     catchup=False,
+    max_active_runs=1,
 ) as dag:
-    ingest = BashOperator(
-        task_id="data_ingestion",
-        bash_command="cd /opt/airflow && python3 scripts/ingest.py",
-    )
-    preprocess = BashOperator(
-        task_id="data_preprocessing",
-        bash_command="cd /opt/airflow && python3 scripts/preprocess.py",
-    )
-    train = BashOperator(
-        task_id="model_training",
-        bash_command="cd /opt/airflow && python3 scripts/train.py",
-    )
+    def script(task_id, name):
+        return BashOperator(task_id=task_id, bash_command=f"{PYTHON} {SCRIPTS}/{name}.py")
+
+    # Recreating the tables first keeps weekly runs from loading the same rows twice.
+    schema = script("create_schema", "create_schema")
+    ingest = script("data_ingestion", "ingest")
+    preprocess = script("data_preprocessing", "preprocess")
+    train = script("model_training", "train")
+    monitor = script("monitoring", "monitor")
     check_recall = BranchPythonOperator(
         task_id="check_recall_threshold",
         python_callable=check_recall_threshold,
     )
-    retrain = BashOperator(
-        task_id="model_retraining",
-        bash_command="cd /opt/airflow && python3 scripts/train.py",
-    )
-    skip_training = EmptyOperator(
-        task_id="skip_training",
-    )
+    retrain = script("model_retraining", "train")
+    skip_training = EmptyOperator(task_id="skip_training")
 
-    ingest >> preprocess >> train >> check_recall >> [retrain, skip_training]
+    schema >> ingest >> preprocess >> train >> monitor >> check_recall >> [retrain, skip_training]

@@ -5,7 +5,7 @@ import redis
 import os
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split
-from imblearn.over_sampling import SMOTE
+from features import FEATURES, TARGET
 
 # --- Load from Redis ---
 print("Loading data from Redis...")
@@ -44,33 +44,28 @@ for res in result.results:
 
 # --- Preprocessing ---
 print("Preprocessing data...")
-FEATURES = ["LIMIT_BAL", "AGE", "PAY_0", "PAY_2", "PAY_3",
-            "BILL_AMT1", "BILL_AMT2", "PAY_AMT1", "PAY_AMT2"]
-TARGET = "default_payment"
-
 X = df[FEATURES]
 y = df[TARGET]
 
-print("Splitting data before SMOTE...")
+print("Splitting data...")
 X_train_raw, X_test_raw, y_train_raw, y_test_raw = train_test_split(
     X, y, test_size=0.2, random_state=42, stratify=y
 )
-print(f"Train size before SMOTE: {X_train_raw.shape} | Test size: {X_test_raw.shape}")
+print(f"Train size: {X_train_raw.shape} | Test size: {X_test_raw.shape}")
 
-print("Applying SMOTE to training data only...")
-sm = SMOTE(random_state=42)
-X_train_res, y_train_res = sm.fit_resample(X_train_raw, y_train_raw)
-print(f"Train after SMOTE: {X_train_res.shape}")
+# The training set is deliberately not oversampled. Balancing it with SMOTE taught
+# the models a 50% default rate, so predicted probabilities came out about twice
+# the real one. Class imbalance is handled by the decision threshold in train.py.
 
 print("Scaling features...")
 scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train_res)
+X_train_scaled = scaler.fit_transform(X_train_raw)
 X_test_scaled = scaler.transform(X_test_raw)
 
 print("Caching preprocessed data to Redis...")
 r.set("X_train", pickle.dumps(X_train_scaled))
 r.set("X_test", pickle.dumps(X_test_scaled))
-r.set("y_train", pickle.dumps(y_train_res))
+r.set("y_train", pickle.dumps(y_train_raw))
 r.set("y_test", pickle.dumps(y_test_raw))
 r.set("scaler", pickle.dumps(scaler))
 print("Preprocessing complete.")
